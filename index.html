@@ -1,37 +1,93 @@
 <!DOCTYPE html>
-<html lang="id">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Project Shooter 2D</title>
 <style>
-  body {
-    margin: 0;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: #10131f;
-    color: white;
-    font-family: sans-serif;
-    text-align: center;
-  }
-  h1 { font-size: 36px; margin: 0 16px; }
-  p { color: #aab; }
-  button {
-    padding: 14px 34px;
-    font-size: 18px;
-    border: none;
-    border-radius: 999px;
-    background: #e8b33d;
-    font-weight: bold;
-  }
-</style>
-</head>
-<body>
-  <h1>PROJECT SHOOTER 2D</h1>
-  <p>a virtual game 2D shading</p>
-  <button onclick="alert('Game dimulai!')">MULAI</button>
-</body>
-</html>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0b0e1a;color:#fff;font-family:sans-serif;overflow:hidden;touch-action:none}
+#game{position:relative;width:100vw;height:100dvh;max-width:520px;margin:auto;background:linear-gradient(#2b3a67 0%,#7a5a7a 45%,#2e4a3a 46%,#1c2e24 100%)}
+#enemy{position:absolute;left:50%;top:16%;transform:translateX(-50%);font-size:110px;transition:left .3s;filter:drop-shadow(0 10px 10px #0008)}
+#lock{position:absolute;width:90px;height:90px;border:3px solid #ff4757;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#lock:after{content:"";position:absolute;inset:38px;background:#ff4757;border-radius:50%}
+.bar{position:absolute;left:10%;right:10%;height:16px;background:#0009;border:2px solid #fff;border-radius:10px;overflow:hidden}
+#ehpwrap{top:12px}#ehp{height:100%;background:#ff4757;width:100%}
+#ename{position:absolute;top:32px;width:100%;text-align:center;font-weight:bold;text-shadow:2px 2px #000}
+#weak{position:absolute;top:54px;width:100%;text-align:center;color:#ffd32a;font-weight:bold;text-shadow:2px 2px #000}
+#hero{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);font-size:130px;filter:drop-shadow(0 8px 8px #000)}
+#cover{position:absolute;left:8%;right:8%;bottom:16%;height:55px;background:linear-gradient(#8b6f47,#5d4630);border-radius:12px;border:3px solid #3d2c1e}
+#msg{position:absolute;top:42%;width:100%;text-align:center;font-size:34px;font-weight:bold;color:#ffd32a;text-shadow:3px 3px #000}
+#team{position:absolute;left:8px;bottom:8px;display:flex;gap:6px}
+.card{width:62px;background:#000a;border:2px solid #888;border-radius:10px;text-align:center;padding:4px;font-size:11px}
+.card.on{border-color:#ffd32a}.card.dead{opacity:.35}
+.card .face{font-size:30px}.hp{height:7px;background:#333;border-radius:4px;overflow:hidden}.hp div{height:100%;background:#2ed573}
+#shoot{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:128px;height:128px;border-radius:50%;border:5px solid #fff;background:#e84118;color:#fff;font-size:22px;font-weight:bold}
+#shoot:active{background:#ff6b35;transform:translateX(-50%) scale(.94)}
+#ammo{position:absolute;right:14px;bottom:58px;font-size:24px;font-weight:bold;text-shadow:2px 2px #000;text-align:center}
+#burst{position:absolute;right:14px;bottom:18px;background:#6c5ce7;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 10px;font-weight:bold}
+</style></head><body>
+<div id="game">
+<div class="bar" id="ehpwrap"><div id="ehp"></div></div>
+<div id="ename"></div><div id="weak"></div>
+<div id="enemy">🐉</div><div id="lock"></div><div id="msg"></div>
+<div id="cover"></div><div id="hero">🛡️</div>
+<div id="team"></div>
+<button id="shoot">TEMBAK</button>
+<div id="ammo"></div><button id="burst">BURST</button>
+</div>
+<script>
+const chars=[
+{name:"Knight",face:"⚔️",back:"🛡️",type:"Pierce",hp:140,max:140,ammo:8,maxAmmo:8,dmg:16,rate:450},
+{name:"Elf",face:"🧝‍♀️",back:"🏹",type:"Rapid",hp:90,max:90,ammo:24,maxAmmo:24,dmg:6,rate:130},
+{name:"Mage",face:"🧙‍♀️",back:"🔮",type:"Explosive",hp:100,max:100,ammo:5,maxAmmo:5,dmg:30,rate:800}];
+const foes=[
+{name:"Wyvern",icon:"🐉",hp:500,max:500,weak:"Rapid",atk:7},
+{name:"Stone Golem",icon:"🗿",hp:1100,max:1100,weak:"Pierce",atk:12}];
+let cur=0,fi=0,foe={...foes[0]},shooting=false,last=0,burst=0,ex=50;
+const $=id=>document.getElementById(id);
+function draw(){
+$("enemy").textContent=foe.icon;$("enemy").style.left=ex+"%";
+$("lock").style.left=ex+"%";$("lock").style.top="24%";
+$("ename").textContent=foe.name+"  "+Math.max(0,foe.hp)+"/"+foe.max;
+$("weak").textContent="Lemah terhadap: "+foe.weak+(chars[cur].type===foe.weak?"  ✅ COCOK!":"");
+$("ehp").style.width=Math.max(0,foe.hp/foe.max*100)+"%";
+$("hero").textContent=chars[cur].back;
+$("hero").style.bottom=shooting?"19%":"13%";
+$("ammo").innerHTML=chars[cur].ammo+"/"+chars[cur].maxAmmo+"<br><small>"+chars[cur].type+"</small>";
+$("burst").textContent="BURST "+Math.floor(burst)+"%";
+$("team").innerHTML=chars.map((c,i)=>`<div class="card ${i==cur?'on':''} ${c.hp<=0?'dead':''}" onclick="swap(${i})"><div class="face">${c.face}</div>${c.name}<div class="hp"><div style="width:${Math.max(0,c.hp/c.max*100)}%"></div></div>${Math.max(0,c.hp)}</div>`).join("");
+}
+function swap(i){if(chars[i].hp>0){cur=i;shooting=false;draw()}}
+function msg(t){$("msg").textContent=t;setTimeout(()=>$("msg").textContent="",900)}
+function hit(dmg){
+let weak=chars[cur].type===foe.weak;
+foe.hp-=weak?dmg*2:dmg;burst=Math.min(100,burst+4);
+if(weak)msg("2x WEAK!");
+if(foe.hp<=0){fi++;
+ if(fi>=foes.length){msg("🏆 MENANG!");foe={name:"Selesai",icon:"🏆",hp:1,max:1,weak:"-",atk:0}}
+ else{foe={...foes[fi]};msg("BOSS MUNCUL!")}}
+draw();
+}
+setInterval(()=>{
+let c=chars[cur],now=Date.now();
+if(shooting&&c.hp>0&&now-last>=c.rate){
+ if(c.ammo>0){c.ammo--;last=now;hit(c.dmg)}
+ else{shooting=false;msg("RELOAD!")}
+}else if(!shooting&&c.ammo<c.maxAmmo){c.ammo=c.maxAmmo;draw()}
+},50);
+setInterval(()=>{ // musuh menyerang + bergerak
+ex=30+Math.random()*40;
+if(chars[cur].hp>0&&foe.hp>0){
+ chars[cur].hp-=shooting?foe.atk:Math.ceil(foe.atk/3);
+ if(chars[cur].hp<=0){msg(chars[cur].name+" TUMBANG!");
+  let n=chars.findIndex(c=>c.hp>0);
+  if(n<0)msg("💀 GAME OVER");else cur=n;}
+}
+draw();
+},1600);
+const s=$("shoot");
+s.addEventListener("pointerdown",e=>{e.preventDefault();shooting=true;draw()});
+addEventListener("pointerup",()=>{shooting=false;draw()});
+$("enemy").onclick=()=>msg("🎯 LOCK-ON!");
+$("burst").onclick=()=>{if(burst>=100){burst=0;msg("💥 BURST!");hit(150)}else msg("Burst belum penuh")};
+draw();
+</script></body></html>
